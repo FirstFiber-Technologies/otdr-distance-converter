@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OTDR Distance Converter — IOR correction, fiber ↔ cable length, time of flight</title>
+  <meta name="description" content="Convert OTDR distance to real fiber length with IOR correction, convert fiber length to cable/route length (slack %), and calculate round-trip time of flight. Free, browser-based.">
+  <meta name="keywords" content="otdr distance converter, ior correction otdr, fiber length calculator, cable length vs fiber length, time of flight fiber, group index fiber, otdr trace distance">
+  <meta property="og:title" content="OTDR Distance & Fiber Length Converter">
+  <meta property="og:description" content="IOR correction, fiber ↔ cable length, and time-of-flight conversion for OTDR work.">
+  <meta property="og:type" content="website">
+  <link rel="canonical" href="https://firstfiber-technologies.github.io/otdr-distance-converter/">
+  <style>
+    :root {
+      --navy: #1f3864; --navy-light: #2f4f8a; --orange: #e07a1f;
+      --text: #1f2937; --muted: #6b7280; --line: #e5e7eb;
+      --bg: #f8fafc; --panel: #fff;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      color: var(--text); background: var(--bg); line-height: 1.55; }
+    a { color: var(--navy-light); }
+    .site-header { display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 28px; background: var(--panel); border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 8px;
+      background: var(--navy); color: #fff; font-weight: 700; }
+    .brand-text { display: flex; flex-direction: column; line-height: 1.2; }
+    .brand-text strong { font-size: 17px; }
+    .brand-text span { font-size: 12px; color: var(--muted); }
+    .site-nav { display: flex; gap: 18px; font-size: 14px; }
+    .site-nav a { text-decoration: none; color: var(--muted); }
+    .site-nav a:hover { color: var(--navy); }
+    main { max-width: 1080px; margin: 0 auto; padding: 34px 20px 60px; }
+    h1 { font-size: 30px; margin: 0 0 10px; color: var(--navy); letter-spacing: -0.3px; }
+    .lead { margin: 0 0 26px; color: var(--muted); max-width: 780px; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+      padding: 18px 20px; margin-bottom: 18px; }
+    .panel h2 { font-size: 16px; margin: 0 0 6px; color: var(--navy); }
+    .panel .desc { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); text-transform: uppercase;
+      letter-spacing: .4px; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 8px 10px; border: 1px solid #cfd8e3; border-radius: 8px;
+      font-size: 14px; color: var(--text); background: #fff; }
+    input:focus, select:focus { outline: 2px solid #c9d8f2; border-color: var(--navy-light); }
+    .result { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .card { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: #fbfcfe; }
+    .card-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+    .card-value { font-size: 22px; font-weight: 600; color: var(--navy); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .card-sub { font-size: 12px; color: var(--muted); }
+    .inline { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--muted); }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 20px; background: #eef2f8; color: var(--navy);
+      font-size: 12px; font-weight: 600; }
+    .notes { margin-top: 26px; }
+    .notes h2 { font-size: 16px; color: var(--navy); }
+    .notes ul { margin: 8px 0 0 18px; padding: 0; color: var(--muted); font-size: 14px; }
+    .notes code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; font-size: 0.92em; }
+    .cta { display: flex; align-items: center; justify-content: space-between; gap: 24px;
+      flex-wrap: wrap; margin-top: 30px; padding: 22px 24px; border-radius: 14px;
+      background: linear-gradient(135deg, #1f3864 0%, #2f4f8a 100%); color: #fff; }
+    .cta-text h2 { margin: 0 0 6px; font-size: 18px; color: #fff; }
+    .cta-text p { margin: 0; font-size: 14px; color: rgba(255,255,255,.82); max-width: 620px; }
+    .cta-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .cta-primary, .cta-secondary { display: inline-block; padding: 10px 18px; border-radius: 8px;
+      font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+    .cta-primary { background: var(--orange); color: #fff; }
+    .cta-primary:hover { filter: brightness(1.08); }
+    .cta-secondary { background: rgba(255,255,255,.12); color: #fff;
+      border: 1px solid rgba(255,255,255,.4); }
+    .cta-secondary:hover { background: rgba(255,255,255,.2); }
+    .site-footer { border-top: 1px solid var(--line); background: var(--panel); padding: 18px 20px 26px;
+      text-align: center; color: var(--muted); font-size: 13px; }
+    .site-footer p { margin: 4px 0; }
+    @media (max-width: 640px) { .site-header { padding: 12px 16px; } .site-nav { display: none; } }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "OTDR Distance Converter",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Any (browser)",
+    "description": "Convert OTDR distance with IOR correction, fiber to cable length, and time of flight.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+</head>
+<body>
+<header class="site-header">
+  <div class="brand">
+    <span class="brand-mark">FF</span>
+    <div class="brand-text">
+      <strong>Distance Converter</strong>
+      <span>by <a href="https://firstfibertech.com/" target="_blank" rel="noopener">FirstFiber Technologies</a></span>
+    </div>
+  </div>
+  <nav class="site-nav">
+    <a href="https://firstfiber-technologies.github.io/otdr/">SOR Reader</a>
+    <a href="https://firstfiber-technologies.github.io/fiber-loss-calculator/">Loss calculator</a>
+    <a href="https://firstfibertech.com/" target="_blank" rel="noopener">Website</a>
+  </nav>
+</header>
+
+<main>
+  <h1>OTDR distance &amp; fiber length converter</h1>
+  <p class="lead">Three conversions used every day in the field: correct an OTDR distance for the real fiber IOR,
+    convert fiber length to cable route length (slack allowance), and translate distance to round-trip time of flight.</p>
+
+  <!-- 1. IOR correction -->
+  <section class="panel">
+    <h2>1 · IOR correction <span class="tag">most common error</span></h2>
+    <p class="desc">If the OTDR was set to a different IOR than the fiber actually has, every event distance is scaled.
+      Enter the displayed distance and both IOR values.</p>
+    <div class="grid">
+      <div class="field">
+        <label for="shownKm">Distance shown by OTDR (km)</label>
+        <input id="shownKm" type="number" step="0.001" value="10.000">
+      </div>
+      <div class="field">
+        <label for="iorInstr">IOR set in the OTDR</label>
+        <input id="iorInstr" type="number" step="0.0001" value="1.4680">
+      </div>
+      <div class="field">
+        <label for="iorReal">Actual fiber IOR</label>
+        <input id="iorReal" type="number" step="0.0001" value="1.4700">
+      </div>
+    </div>
+    <div class="result">
+      <div class="card">
+        <div class="card-label">Corrected distance</div>
+        <div class="card-value" id="corrKm">—</div>
+        <div class="card-sub">real fiber length</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Difference</div>
+        <div class="card-value" id="corrDiff">—</div>
+        <div class="card-sub">in metres</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Relative error</div>
+        <div class="card-value" id="corrPct">—</div>
+        <div class="card-sub">of the displayed value</div>
+      </div>
+    </div>
+    <div class="inline" id="corrNote"></div>
+  </section>
+
+  <!-- 2. Fiber vs cable -->
+  <section class="panel">
+    <h2>2 · Fiber length ↔ cable (route) length</h2>
+    <p class="desc">Cable route length is shorter than fiber length because of slack loops, splice closures and
+      spare fiber in the cable. Enter the slack allowance used in your project (typically 3–7 %).</p>
+    <div class="grid">
+      <div class="field">
+        <label for="fiberKm">Fiber length measured / from OTDR (km)</label>
+        <input id="fiberKm" type="number" step="0.001" value="10.000">
+      </div>
+      <div class="field">
+        <label for="slackPct">Slack / spare allowance (%)</label>
+        <input id="slackPct" type="number" step="0.1" value="5">
+      </div>
+    </div>
+    <div class="result">
+      <div class="card">
+        <div class="card-label">Cable / route length</div>
+        <div class="card-value" id="cableKm">—</div>
+        <div class="card-sub">at given slack allowance</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Spare fiber</div>
+        <div class="card-value" id="spareKm">—</div>
+        <div class="card-sub">difference</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Reverse: cable → fiber</div>
+        <div class="card-value" id="reverseFiber">—</div>
+        <div class="card-sub">fiber length for this cable length</div>
+      </div>
+    </div>
+    <div class="inline">
+      <span>Rule of thumb: fiber length = cable length × (1 + slack). Often 1.05 for aerial, 1.03–1.10 for duct.</span>
+    </div>
+  </section>
+
+  <!-- 3. Time of flight -->
+  <section class="panel">
+    <h2>3 · Time of flight ↔ distance</h2>
+    <p class="desc">The OTDR measures the round-trip time of a pulse. Distance per microsecond depends on the group IOR.</p>
+    <div class="grid">
+      <div class="field">
+        <label for="tofDist">Distance (km)</label>
+        <input id="tofDist" type="number" step="0.001" value="10.000">
+      </div>
+      <div class="field">
+        <label for="tofIor">Fiber IOR</label>
+        <input id="tofIor" type="number" step="0.0001" value="1.4680">
+      </div>
+    </div>
+    <div class="result">
+      <div class="card">
+        <div class="card-label">Round-trip time</div>
+        <div class="card-value" id="tofRound">—</div>
+        <div class="card-sub">µs</div>
+      </div>
+      <div class="card">
+        <div class="card-label">One-way time</div>
+        <div class="card-value" id="tofOne">—</div>
+        <div class="card-sub">µs</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Resolution</div>
+        <div class="card-value" id="tofPerUs">—</div>
+        <div class="card-sub">metres per µs (round trip)</div>
+      </div>
+    </div>
+    <div class="inline" id="tofNote"></div>
+  </section>
+
+  <div class="notes">
+    <h2>Formulas</h2>
+    <ul>
+      <li><strong>IOR correction:</strong> real length = displayed length × IOR<sub>OTDR</sub> ÷ IOR<sub>fiber</sub></li>
+      <li><strong>Fiber vs cable:</strong> cable length = fiber length ÷ (1 + slack); fiber length = cable length × (1 + slack)</li>
+      <li><strong>Time of flight:</strong> t<sub>round trip</sub> = 2 × L × n ÷ c, with c = 299 792.458 km/s ≈ 0.299792458 km/µs</li>
+      <li><strong>Distance per µs:</strong> L = c ÷ (2 × n) km per µs (e.g. ≈ 102.1 m/µs at n = 1.468)</li>
+      <li>Typical single-mode IOR at 1310 nm ≈ 1.466–1.468; at 1550 nm ≈ 1.467–1.470. Always take it from the fiber datasheet.</li>
+    </ul>
+  </div>
+
+  <section class="cta">
+    <div class="cta-text">
+      <h2>Need accurate trace distance on site?</h2>
+      <p>FirstFiber Technologies OTDRs support adjustable IOR, high distance resolution and
+        automatic event detection. Tell us your network type and we will recommend a model.</p>
+    </div>
+    <div class="cta-actions">
+      <a class="cta-primary" href="https://firstfibertech.com/contact-us/" target="_blank" rel="noopener">Request a quote</a>
+      <a class="cta-secondary" href="https://firstfibertech.com/otdr-selection-guide/" target="_blank" rel="noopener">OTDR selection guide</a>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p>All calculations run in your browser — no data is sent anywhere.</p>
+  <p>Tool by <a href="https://firstfibertech.com/" target="_blank" rel="noopener">FirstFiber Technologies</a>
+    · MIT License ·
+    <a href="https://github.com/FirstFiber-Technologies/otdr-distance-converter" target="_blank" rel="noopener">source code</a></p>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  var C_KM_PER_US = 0.299792458; // speed of light, km per microsecond
+
+  function $(id) { return document.getElementById(id); }
+  function val(id) { var v = parseFloat($(id).value); return isFinite(v) ? v : 0; }
+  function fmt(v, d) {
+    if (!isFinite(v)) return '—';
+    return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+
+  function calcIor() {
+    var shown = val('shownKm');
+    var iInstr = val('iorInstr');
+    var iReal = val('iorReal');
+    if (iReal <= 0 || iInstr <= 0 || shown <= 0) {
+      $('corrKm').textContent = '—'; $('corrDiff').textContent = '—'; $('corrPct').textContent = '—';
+      $('corrNote').textContent = '';
+      return;
+    }
+    var real = shown * iInstr / iReal;
+    var diffM = (real - shown) * 1000;
+    var pct = ((real - shown) / shown) * 100;
+    $('corrKm').textContent = fmt(real, 3) + ' km';
+    $('corrDiff').textContent = (diffM >= 0 ? '+' : '') + fmt(diffM, 1) + ' m';
+    $('corrPct').textContent = (pct >= 0 ? '+' : '') + fmt(pct, 3) + ' %';
+    $('corrNote').textContent = iInstr === iReal
+      ? 'OTDR IOR matches the fiber — no correction needed.'
+      : 'Set the OTDR to ' + fmt(iReal, 4) + ' to read the real distances directly.';
+  }
+
+  function calcCable() {
+    var fiber = val('fiberKm');
+    var slack = val('slackPct') / 100;
+    var factor = 1 + slack;
+    if (fiber <= 0 || factor <= 0) {
+      $('cableKm').textContent = '—'; $('spareKm').textContent = '—'; $('reverseFiber').textContent = '—';
+      return;
+    }
+    var cable = fiber / factor;
+    $('cableKm').textContent = fmt(cable, 3) + ' km';
+    $('spareKm').textContent = fmt(fiber - cable, 3) + ' km';
+    $('reverseFiber').textContent = fmt(cable * factor, 3) + ' km';
+  }
+
+  function calcTof() {
+    var dist = val('tofDist');
+    var ior = val('tofIor');
+    if (dist <= 0 || ior <= 0) {
+      $('tofRound').textContent = '—'; $('tofOne').textContent = '—';
+      $('tofPerUs').textContent = '—'; $('tofNote').textContent = '';
+      return;
+    }
+    var roundUs = 2 * dist * ior / C_KM_PER_US;
+    var oneUs = dist * ior / C_KM_PER_US;
+    var perUsKm = C_KM_PER_US / (2 * ior);
+    $('tofRound').textContent = fmt(roundUs, 3);
+    $('tofOne').textContent = fmt(oneUs, 3);
+    $('tofPerUs').textContent = fmt(perUsKm * 1000, 2) + ' m';
+    $('tofNote').textContent = 'At IOR ' + fmt(ior, 4) +
+      ': 1 µs of round-trip time = ' + fmt(perUsKm * 1000, 2) + ' m of fiber; ' +
+      '1 ns ≈ ' + fmt(perUsKm * 1000 / 1000, 3) + ' m.';
+  }
+
+  function calcAll() { calcIor(); calcCable(); calcTof(); }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var inputs = document.querySelectorAll('input');
+    for (var i = 0; i < inputs.length; i++) {
+      inputs[i].addEventListener('input', calcAll);
+      inputs[i].addEventListener('change', calcAll);
+    }
+    calcAll();
+  });
+})();
+</script>
+</body>
+</html>
